@@ -22,6 +22,26 @@ async (page) => {
     const label = node.shadowRoot.querySelector('[data-bili-ip-region]');
     return time.parentElement === null && time.parentNode === node.shadowRoot && time.nextElementSibling === label && label.textContent === '河北';
   });
+  const apiComment = page.locator('#network .reply-item');
+  await apiComment.evaluate(n => {
+    n.__vueParentComponent = { props: { reply: { rpid_str: '1006', reply_control: {} } } };
+    // 等下一轮扫描，而不是只检查更新前就存在的旧标签。
+    n.querySelector('[data-bili-ip-region]').remove();
+    n.classList.add('partial-reply');
+  });
+  await waitLabels(6);
+  checks.partialLegacyUsesOwnCachedLocation = await apiComment.locator('[data-bili-ip-region]').innerText() === '广东';
+  await apiComment.evaluate(n => {
+    n.__vueParentComponent.props.reply.reply_control.location = '';
+    n.classList.add('empty-location');
+  });
+  await waitLabels(5);
+  checks.explicitEmptyLegacyDoesNotUseCache = await apiComment.locator('[data-bili-ip-region]').count() === 0;
+  await apiComment.evaluate(n => {
+    delete n.__vueParentComponent.props.reply.reply_control.location;
+    n.classList.remove('empty-location');
+  });
+  await waitLabels(6);
   await page.locator('.sub-reply-item').evaluate(n => {
     n.__vueParentComponent = { props: {}, parent: { props: { reply: { rpid_str: '1004', reply_control: { location: 'IP属地：上海' } } } } };
     n.classList.add('updated');

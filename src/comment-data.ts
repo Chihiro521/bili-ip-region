@@ -16,6 +16,17 @@ export function replyLocation(reply: Reply | undefined): string | null {
   return region && region.length <= 80 && !/^(未知|未知地区|未知属地|暂无|无)$/.test(region) ? region : null;
 }
 
+// 没有 location 字段表示数据不完整；明确的空值表示没有可显示的属地。
+export function resolvedReplyLocation(reply: Reply | undefined, id: string | null, cache: ReadonlyMap<string, string | null>): string | null {
+  if (hasReplyLocation(reply)) return replyLocation(reply);
+  return id ? cache.get(id) ?? null : null;
+}
+
+function hasReplyLocation(reply: Reply | undefined): boolean {
+  const control = reply?.reply_control;
+  return !!control && typeof control === 'object' && 'location' in control;
+}
+
 // 只缓存评论 ID -> 地区；不按用户 ID 缓存，也不保留正文或账号资料。
 export function collectReplyLocations(value: unknown, cache: Map<string, string | null>): void {
   const pending: unknown[] = [value];
@@ -26,7 +37,7 @@ export function collectReplyLocations(value: unknown, cache: Map<string, string 
     if (!item || typeof item !== 'object' || visited.has(item)) continue;
     visited.add(item);
     const id = replyId(item as Reply);
-    if (id && 'reply_control' in item) {
+    if (id && hasReplyLocation(item as Reply)) {
       cache.delete(id);
       cache.set(id, replyLocation(item as Reply));
     }
