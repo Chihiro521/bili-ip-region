@@ -1,6 +1,6 @@
 // Lit / bbComment hooks adapted from MaxChang3/BiliReveal (MIT).
 // Copyright (c) 2023-present MaxChang3. See licenses/BiliReveal-MIT.txt.
-import { collectReplyLocations, replyId, replyLocation } from './comment-data.ts';
+import { collectReplyLocations, replyId, resolvedReplyLocation } from './comment-data.ts';
 import type { Reply } from './comment-data.ts';
 
 const CHANNEL = 'bili-ip-region:comments:v1';
@@ -71,8 +71,7 @@ function renderLit(node: CommentElement): void {
   const root = node.shadowRoot;
   if (!root) return;
   const id = replyId(node.data);
-  const region = node.data?.reply_control && 'location' in node.data.reply_control
-    ? replyLocation(node.data) : id ? regions.get(id) ?? null : null;
+  const region = resolvedReplyLocation(node.data, id, regions);
   place(root.querySelector<HTMLElement>('#pubdate'), region, id);
   // 时间节点被客户端替换时也清理旧标签。
   for (const label of root.querySelectorAll<HTMLElement>(OWNED)) {
@@ -97,7 +96,7 @@ function renderLegacy(node: CommentElement): void {
   const reply = componentReply(node);
   const attributeId = node.getAttribute('data-rpid') ?? node.getAttribute('data-id');
   const id = reply ? replyId(reply) : replyId({ rpid_str: attributeId });
-  const region = reply ? replyLocation(reply) : id ? regions.get(id) ?? null : null;
+  const region = resolvedReplyLocation(reply, id, regions);
   const time = [...node.querySelectorAll<HTMLElement>('.reply-time,.sub-reply-time,.reply-info .time,.sub-reply-info .time,.info .time')]
     .find(el => el.closest(LEGACY) === node) ?? null;
   place(time, region, id);
